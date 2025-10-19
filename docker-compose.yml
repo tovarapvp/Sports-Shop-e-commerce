@@ -1,0 +1,149 @@
+version: "3.9"
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ecommerce
+    ports: ["3306:3306"]
+    volumes: ["dbdata:/var/lib/mysql"]
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  rabbit:
+    image: rabbitmq:3-management
+    ports: ["5672:5672", "15672:15672"]
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  ms-config-server:
+    build:
+      context: .
+      dockerfile: ms-config-server/Dockerfile
+    ports: [ "8888:8888" ]
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  ms-eureka-server:
+    build:
+      context: .
+      dockerfile: ms-eureka-server/Dockerfile
+    ports: [ "8761:8761" ]
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  ms-customers:
+    build:
+      context: .
+      dockerfile: ms-customers/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/ecommerce
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_RABBITMQ_HOST: rabbit
+      CONFIG_SERVER_URL: http://ms-config-server:8888
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbit:
+        condition: service_healthy
+      ms-config-server:
+        condition: service_healthy
+      ms-eureka-server:
+        condition: service_healthy
+    ports: ["8080:8080"]
+    networks:
+      - ecommerce-network
+    restart: on-failure
+  ms-products:
+    build:
+      context: .
+      dockerfile: ms-products/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/ecommerce
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_RABBITMQ_HOST: rabbit
+      CONFIG_SERVER_URL: http://ms-config-server:8888
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbit:
+        condition: service_healthy
+      ms-config-server:
+        condition: service_healthy
+      ms-eureka-server:
+        condition: service_healthy
+    ports: ["8081:8081"]
+    networks:
+      - ecommerce-network
+    restart: on-failure
+  ms-gateway:
+    build:
+      context: .
+      dockerfile: ms-gateway/Dockerfile
+    depends_on:
+      ms-config-server:
+        condition: service_healthy
+      ms-eureka-server:
+        condition: service_healthy
+    ports: ["8082:8082"]
+    networks:
+      - ecommerce-network
+    restart: on-failure
+  ms-orders:
+    build:
+      context: .
+      dockerfile: ms-orders/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/ecommerce
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      CONFIG_SERVER_URL: http://ms-config-server:8888
+    depends_on:
+      db:
+        condition: service_healthy
+      ms-config-server:
+        condition: service_healthy
+      ms-eureka-server:
+        condition: service_healthy
+    ports: ["8083:8083"]
+    networks:
+      - ecommerce-network
+    restart: on-failure
+
+  frontend:
+    build:
+      context: ./e-commerce-sports-front
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    networks:
+      - ecommerce-network
+    environment:
+      - NEXT_PUBLIC_API_URL=http://ms-gateway:8082
+    depends_on:
+      ms-gateway:
+        condition: service_started
+volumes:
+  dbdata:
+
+networks:
+  ecommerce-network:
+    driver: bridge

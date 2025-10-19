@@ -1,0 +1,34 @@
+# IDE specific files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.factorypath
+.settings/
+
+# Build artifacts
+target/
+
+# Other
+.env
+*.class
+
+# Log files
+*.log
+hs_err_pid*
+
+# Frontend specific
+/e-commerce-sports-front/node_modules
+/e-commerce-sports-front/.next
+/e-commerce-sports-front/out
+/e-commerce-sports-front/.DS_Store
+/e-commerce-sports-front/npm-debug.log*
+/e-commerce-sports-front/yarn-debug.log*
+/e-commerce-sports-front/yarn-error.log*
+/e-commerce-sports-front/.env*.local
+/e-commerce-sports-front/.vercel
+/e-commerce-sports-front/*.tsbuildinfo
+/e-commerce-sports-front/next-env.d.ts

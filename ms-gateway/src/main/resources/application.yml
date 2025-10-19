@@ -1,0 +1,36 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: ms-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: ms-customers-auth
+          uri: lb://ms-customers
+          predicates:
+            - Path=/api/auth/**
+        - id: ms-customers
+          uri: lb://ms-customers
+          predicates:
+            - Path=/api/customers/**
+        - id: ms-products
+          uri: lb://ms-products
+          predicates:
+            - Path=/api/products/**
+        - id: ms-orders
+          uri: lb://ms-orders
+          predicates:
+            - Path=/api/orders/**
+            
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URI:http://ms-eureka-server:8761/eureka}
+  instance:
+    prefer-ip-address: true
